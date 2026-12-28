@@ -29,7 +29,7 @@ if (file("private/applemusicblur/build.gradle.kts").exists()) {
     include(":applemusicblur")
     project(":applemusicblur").projectDir = file("private/applemusicblur")
 } else {
-    throw GradleException("Project configuration failed.")
+    logger.lifecycle("Optional :applemusicblur module not present; continuing with built-in blur fallback.")
 }
 
 include(":app")

@@ -1,0 +1,200 @@
+name: Build & Release Beta (arm64)
+
+on:
+  push:
+    branches: [beta]
+    tags: ['v*-beta*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: build-beta-arm64
+      cancel-in-progress: true
+    env:
+      CCACHE_DIR: /home/runner/.ccache
+      CCACHE_MAXSIZE: 1G
+      CCACHE_COMPRESS: "1"
+      CCACHE_COMPILERCHECK: content
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install ccache
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ccache
+          ccache --version | head -n1
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.ccache
+          key: ccache-beta-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-beta-${{ runner.os }}-
+
+      - name: Cache Android CMake & NDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/cmake/3.22.1
+            /usr/local/lib/android/sdk/ndk/27.0.12077973
+          key: android-sdk-cmake3.22.1-ndk27.0.12077973
+
+      - name: Install CMake & NDK
+        run: |
+          SDKM="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "cmake;3.22.1" "ndk;27.0.12077973"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup Rust (DSP core, arm64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-ndk
+            native/zenith_dsp/target
+          key: cargo-beta-${{ runner.os }}-${{ hashFiles('native/zenith_dsp/Cargo.toml') }}
+          restore-keys: |
+            cargo-beta-${{ runner.os }}-
+
+      - name: Install cargo-ndk
+        run: |
+          command -v cargo-ndk >/dev/null || cargo install cargo-ndk --locked
+          echo "ANDROID_NDK_HOME=/usr/local/lib/android/sdk/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Prepare signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > keystore.jks
+            STORE_PASS="$KEYSTORE_PASSWORD"
+            ALIAS="$KEY_ALIAS"
+            KEY_PASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            echo "Using repository signing keystore."
+          else
+            STORE_PASS="zenithbeta"
+            ALIAS="zenithbeta"
+            KEY_PASS="zenithbeta"
+            keytool -genkeypair -v \
+              -keystore keystore.jks \
+              -storepass "$STORE_PASS" \
+              -alias "$ALIAS" \
+              -keypass "$KEY_PASS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Zenith Beta, OU=Beta, O=Gooner, L=NA, ST=NA, C=US"
+            echo "Generated temporary beta signing keystore (no KEYSTORE_BASE64 secret configured)."
+          fi
+          printf 'storeFile=keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$STORE_PASS" "$ALIAS" "$KEY_PASS" > keystore.properties
+
+      - name: Resolve version
+        run: |
+          BASE_VER=$(grep -oE 'extra\["zenithVersionName"\] = "[^"]+"' build.gradle.kts | cut -d'"' -f4)
+          BETA_SFX=$(grep -oE 'extra\["zenithBetaSuffix"\] = "[^"]*"' build.gradle.kts | cut -d'"' -f4)
+          if [ -n "$BETA_SFX" ]; then
+            FULL_VER="${BASE_VER}-${BETA_SFX}"
+          else
+            FULL_VER="${BASE_VER}-beta"
+          fi
+          TAG="v${FULL_VER}"
+          echo "FULL_VER=$FULL_VER" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Resolved version: $FULL_VER (tag: $TAG)"
+
+      - name: Run unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :shared:testDebugUnitTest :app:testProdDebugUnitTest -Parm64Only=true --parallel --build-cache --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+
+      - name: Build arm64-v8a release APK
+        run: |
+          set -o pipefail
+          n=0
+          until ./gradlew :app:assembleProdRelease -Parm64Only=true --parallel --build-cache --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" 2>&1 | tee build-full.log; do
+            n=$((n + 1))
+            if [ "$n" -ge 3 ]; then
+              echo "::error::Build failed after $n attempts."
+              exit 1
+            fi
+            echo "::warning::Build failed, retrying ($n/3) in 20s..."
+            sleep 20
+          done
+
+      - name: Package APK
+        run: |
+          mkdir -p dist
+          FOUND=0
+          for f in app/build/outputs/apk/prod/release/*.apk; do
+            if [[ "$(basename "$f")" == *arm64-v8a* ]]; then
+              cp "$f" "dist/Zenith-${FULL_VER}-arm64-v8a.apk"
+              FOUND=1
+            fi
+          done
+          if [ "$FOUND" -ne 1 ]; then
+            echo "::error::arm64-v8a APK not found!"
+            ls -la app/build/outputs/apk/prod/release/ || true
+            exit 1
+          fi
+          ls -lh dist
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zenith-${{ env.FULL_VER }}-arm64-v8a
+          path: dist/*.apk
+          retention-days: 30
+
+      - name: Publish GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: Zenith ${{ env.RELEASE_TAG }} (arm64-v8a)
+          prerelease: true
+          make_latest: "false"
+          body: |
+            ## Zenith ${{ env.RELEASE_TAG }} (arm64-v8a Beta)
+
+            ### What's new
+            - Added full lock screen player ported from `TeamBitChord/BitChord`:
+              - Dedicated `showWhenLocked` lock screen activity with `SYSTEM_ALERT_WINDOW` + MIUI/HyperOS permission checks
+              - Full-bleed artwork/Canvas, liquid-glass large & compact clock, blurred lyrics overlay
+              - Swipe-up to unlock, swipe left/right to skip, flashlight & Open Zenith quick actions
+              - New **Lock Screen** settings category (all 7 options, English + Indonesian strings)
+              - Respects `reduceDynamicBlur` and `reduceAnimation` settings
+
+            ### Notes
+            - Built for `arm64-v8a` with `:shared:testDebugUnitTest` and `:app:testProdDebugUnitTest` passing in CI.
+            - Commit: `${{ github.sha }}`
+            - Built without the private `:applemusicblur` submodule (uses the built-in blur fallback).
+            - Signed with a temporary beta key if `KEYSTORE_BASE64` is not configured in repo secrets.
+          files: dist/*.apk
