@@ -24,10 +24,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -39,7 +39,7 @@ jobs:
           ccache --version | head -n1
 
       - name: Cache ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /home/runner/.ccache
           key: ccache-beta-${{ runner.os }}-${{ github.run_id }}
@@ -47,7 +47,7 @@ jobs:
             ccache-beta-${{ runner.os }}-
 
       - name: Cache Android CMake & NDK
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             /usr/local/lib/android/sdk/cmake/3.22.1
@@ -61,7 +61,7 @@ jobs:
           "$SDKM" "cmake;3.22.1" "ndk;27.0.12077973"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Setup Rust (DSP core, arm64)
         uses: dtolnay/rust-toolchain@stable
@@ -69,7 +69,7 @@ jobs:
           targets: aarch64-linux-android
 
       - name: Cache cargo
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -244,14 +244,14 @@ jobs:
           ls -lh dist
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Zenith-${{ env.FULL_VER }}-arm64-v8a
           path: dist/*.apk
           retention-days: 30
 
       - name: Publish GitHub prerelease
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
