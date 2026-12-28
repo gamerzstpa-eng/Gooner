@@ -5,7 +5,6 @@ import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -710,7 +709,7 @@ private fun LockScreenChrome(
         ) {
             val statusTop = stableStatusBarInsets().asPaddingValues().calculateTopPadding()
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = !lyricsOpen,
                     enter = fadeIn(tween(fadeMs)),
                     exit = fadeOut(tween(fadeOutMs)),
@@ -718,7 +717,7 @@ private fun LockScreenChrome(
                 ) {
                     LockScreenClock(largeClock, haze, reduceBlur, Modifier.padding(top = clockTop()))
                 }
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = lyricsOpen,
                     enter = fadeIn(tween(fadeMs)),
                     exit = fadeOut(tween(fadeOutMs)),
