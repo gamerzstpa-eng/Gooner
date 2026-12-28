@@ -865,6 +865,31 @@ object AppSettings {
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
 
+    /**
+     * Stand the full-screen lock screen player over the keyguard when the
+     * screen goes off while music plays. Off until asked for: it needs the
+     * "display over other apps" access to start from the background.
+     */
+    val lockScreenPlayer = MutableStateFlow(false)
+
+    /** Bring the lock screen player up for a paused track too, not only one that is playing. */
+    val lockScreenWhenPaused = MutableStateFlow(false)
+
+    /** The lock screen player's clock: one compact line, or the large stacked clock. */
+    val lockScreenLargeClock = MutableStateFlow(true)
+
+    /** Play a track's Canvas or motion cover on the lock screen when it has one. */
+    val lockScreenAnimatedArtwork = MutableStateFlow(true)
+
+    /** Crop a still cover to a tall 3:4 on the lock screen rather than showing it square. */
+    val lockScreenTallArtwork = MutableStateFlow(true)
+
+    /** The flashlight and app buttons under the lock screen player's card. */
+    val lockScreenQuickActions = MutableStateFlow(true)
+
+    /** Keep the screen on for as long as the lock screen player shows. */
+    val lockScreenKeepAwake = MutableStateFlow(false)
+
     /** Cover pemutar bergeser/menyapu ke lagu baru saat ganti lagu; mati = cover langsung berganti. */
     val coverSlideAnimation = MutableStateFlow(true)
 
@@ -1718,6 +1743,13 @@ object AppSettings {
         showListenTogetherTab.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_TAB, true)
         searchTabSeparate.value = prefs.getBoolean(KEY_SEARCH_TAB_SEPARATE, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
+        lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
+        lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
+        lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
+        lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
+        lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
+        lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
         coverSlideAnimation.value = prefs.getBoolean(KEY_COVER_SLIDE_ANIMATION, true)
         coverFluidAnimation.value = prefs.getBoolean(KEY_COVER_FLUID_ANIMATION, false)
         coverMixOnlyEffects.value = prefs.getBoolean(KEY_COVER_MIX_ONLY_EFFECTS, false)
@@ -2614,6 +2646,41 @@ object AppSettings {
         val editor = prefs.edit().putBoolean(KEY_REDUCE_ANIMATION, value)
         if (value) editor.putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         editor.apply()
+    }
+
+    fun setLockScreenPlayer(value: Boolean) {
+        lockScreenPlayer.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_PLAYER, value).apply()
+    }
+
+    fun setLockScreenWhenPaused(value: Boolean) {
+        lockScreenWhenPaused.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, value).apply()
+    }
+
+    fun setLockScreenLargeClock(value: Boolean) {
+        lockScreenLargeClock.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, value).apply()
+    }
+
+    fun setLockScreenAnimatedArtwork(value: Boolean) {
+        lockScreenAnimatedArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenTallArtwork(value: Boolean) {
+        lockScreenTallArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenQuickActions(value: Boolean) {
+        lockScreenQuickActions.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, value).apply()
+    }
+
+    fun setLockScreenKeepAwake(value: Boolean) {
+        lockScreenKeepAwake.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
     }
 
     fun setOnboardingComplete() {
@@ -4133,6 +4200,13 @@ object AppSettings {
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_CANVAS_CACHE_LIMIT = "canvas_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
+    private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
+    private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
+    private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"
+    private const val KEY_LOCK_SCREEN_ANIMATED_ARTWORK = "lock_screen_animated_artwork"
+    private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
+    private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
+    private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_COVER_SLIDE_ANIMATION = "cover_slide_animation"
     private const val KEY_COVER_FLUID_ANIMATION = "cover_fluid_animation"
     private const val KEY_COVER_MIX_ONLY_EFFECTS = "cover_mix_only_effects"

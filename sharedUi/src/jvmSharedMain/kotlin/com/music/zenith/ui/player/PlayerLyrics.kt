@@ -2162,6 +2162,12 @@ private fun LyricsPanelList(
      * read from its top edge leaves most of the screen below the words.
      */
     centerFocus: Boolean = false,
+    /**
+     * Where the sung line's top is held, from the panel's top edge, when it is
+     * not centred. Null for the player's own spacing. The lock screen sets it
+     * to clear the deep fade it lays over the panel's top.
+     */
+    focusTop: Dp? = null,
     /** Owned by [LyricsPanel], which draws the way back over this list. */
     listState: LazyListState,
     /** Whether the reader has taken the list into their own hands. */
@@ -2440,7 +2446,7 @@ private fun LyricsPanelList(
             top = if (centered) {
                 with(LocalDensity.current) { viewportHeight.toDp() } * 0.5f
             } else {
-                40.dp - GLOW_ROOM
+                (focusTop ?: 40.dp) - GLOW_ROOM
             },
             bottom = with(LocalDensity.current) { viewportHeight.toDp() } * 0.8f,
             start = PLAYER_GUTTER - GLOW_ROOM,
@@ -2952,6 +2958,11 @@ internal fun LyricsPanel(
     onPickLine: (Int) -> Unit = {},
     onTogglePick: (Int) -> Unit = {},
     centerFocus: Boolean = false,
+    /**
+     * Where the sung line's top is held, from the panel's top edge, when it is
+     * not centred. Null for the player's own spacing.
+     */
+    focusTop: Dp? = null,
     hazeState: HazeState? = null,
     providerFooter: String? = null,
     onProviderFooterClick: (() -> Unit)? = null,
@@ -2999,6 +3010,7 @@ internal fun LyricsPanel(
             onPickLine = onPickLine,
             onTogglePick = onTogglePick,
             centerFocus = centerFocus,
+            focusTop = focusTop,
             listState = listState,
             browsingState = browsingState,
             followLine = followLine,

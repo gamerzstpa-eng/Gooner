@@ -1642,4 +1642,26 @@
     <string name="pipeline_pcm_data_rate">Laju data PCM</string>
     <string name="spotify_import_language_preference">Preferensi bahasa</string>
     <string name="spotify_import_language_hint">mis. Punjabi, Marathi, Korea…</string>
+    <string name="lock_screen_player">Pemutar layar kunci</string>
+    <string name="lock_screen_player_subtitle">Menampilkan lagu layar penuh di atas layar kunci saat musik diputar. Geser ke atas untuk membuka</string>
+    <string name="lock_screen_player_permission">Izinkan akses</string>
+    <string name="lock_screen_player_permission_subtitle">Memerlukan izin \"Tampilkan di atas aplikasi lain\" agar muncul saat layar mati</string>
+    <string name="lock_screen_flashlight">Senter</string>
+    <string name="lock_screen_open_app">Buka Zenith</string>
+    <string name="lock_screen">Layar Kunci</string>
+    <string name="lock_screen_footer">Pemutar tampil di atas layar kunci bawaan ponsel, bukan menggantikannya, sehingga PIN, pola, dan sidik jari tetap melindungi ponsel. Geser ke atas atau tekan Kembali untuk membukanya.</string>
+    <string name="lock_screen_when_paused">Tampilkan saat dijeda</string>
+    <string name="lock_screen_when_paused_subtitle">Tetap muncul saat lagu dijeda, bukan hanya saat musik diputar</string>
+    <string name="lock_screen_clock">Jam</string>
+    <string name="lock_screen_clock_subtitle">Satu baris ringkas di samping tanggal, atau jam besar di atas sampul</string>
+    <string name="lock_screen_clock_compact">Ringkas</string>
+    <string name="lock_screen_clock_large">Besar</string>
+    <string name="lock_screen_animated_artwork">Sampul bergerak</string>
+    <string name="lock_screen_animated_artwork_subtitle">Memutar Canvas dan sampul bergerak di layar kunci. Spotify Canvas mengisi layar penuh</string>
+    <string name="lock_screen_tall_artwork">Sampul tinggi</string>
+    <string name="lock_screen_tall_artwork_subtitle">Memotong sampul statis ke rasio 3:4 alih-alih persegi</string>
+    <string name="lock_screen_quick_actions">Tombol senter dan Zenith</string>
+    <string name="lock_screen_quick_actions_subtitle">Dua tombol bulat di bawah pemutar: senter, dan tombol untuk membuka aplikasi</string>
+    <string name="lock_screen_keep_awake">Tetap menyalakan layar</string>
+    <string name="lock_screen_keep_awake_subtitle">Mencegah layar mati otomatis selama pemutar tampil. Lebih boros baterai</string>
 </resources>

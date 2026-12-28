@@ -920,7 +920,7 @@ internal fun CircleGlyph(
  * glyphs like fast-forward and the queue list.
  */
 @Composable
-private fun TransportGlyph(
+internal fun TransportGlyph(
     icon: DrawableResource,
     /** The glyph this one morphs with, loaded up front so neither side of the morph loads mid-animation. */
     altIcon: DrawableResource? = null,
@@ -1030,14 +1030,14 @@ private fun TransportGlyph(
 }
 
 /** The skip glyphs' width, and their touch box, beside the larger play button. */
-private val PLAYER_SKIP_ICON_SIZE = 53.dp
+internal val PLAYER_SKIP_ICON_SIZE = 53.dp
 private val PLAYER_SKIP_TOUCH_SIZE = 53.dp
 
 /**
  * The skip glyphs are drawn a little flatter than they are wide, so the pair
  * reads lower and longer next to the play button without losing any width.
  */
-private const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
+internal const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
 
 /** How long a tapped play/pause glyph keeps its own answer before the player's state takes over again. */
 private const val PLAY_PAUSE_TAP_HOLD_MS = 600L
@@ -1457,7 +1457,7 @@ private fun QueueModeBadges(
 }
 
 @Composable
-private fun BottomGlyph(
+internal fun BottomGlyph(
     icon: ImageVector?,
     contentDescription: String,
     onClick: () -> Unit,
@@ -1476,6 +1476,8 @@ private fun BottomGlyph(
     tapWindowMs: Long = 0L,
     /** Draws the glyph in this colour, at full strength, instead of the player tint. */
     tintOverride: Color? = null,
+    /** Dodges the glyph into the backdrop so the cover's colour comes through. */
+    vibrant: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     // Read only from the click handler, never during composition, so writing it
@@ -1511,6 +1513,8 @@ private fun BottomGlyph(
                                 blendMode = BlendMode.SrcOut,
                             )
                         }
+                } else if (vibrant) {
+                    Modifier.vibrantChrome(true)
                 } else {
                     Modifier.plusLighter()
                 },
@@ -1530,7 +1534,9 @@ private fun BottomGlyph(
         contentAlignment = Alignment.Center,
     ) {
         val tint = tintOverride
-            ?: if (highlighted) LocalPlayerTint.current else Color.White.copy(alpha = 0.45f)
+            ?: if (highlighted) LocalPlayerTint.current
+            else if (vibrant) VibrantChromeInk
+            else Color.White.copy(alpha = 0.45f)
         if (icon != null) {
             Icon(
                 imageVector = icon,

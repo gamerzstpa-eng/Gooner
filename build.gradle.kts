@@ -63,7 +63,7 @@ extra["zenithVersionName"] = "16.3.5"
  * the phone compares the watch's installed APK with the one it carries, so a
  * beta watch app shows "Update available" as soon as the phone has the release.
  */
-extra["zenithBetaSuffix"] = ""
+extra["zenithBetaSuffix"] = "beta1"
 
 plugins {
     id("com.android.application") version "8.10.1" apply false
